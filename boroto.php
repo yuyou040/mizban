@@ -13,10 +13,10 @@ require_once __DIR__ . '/config.php';
 // اگر BOROTO_TOKEN تنظیم نشده باشد، این endpointها غیرفعال‌اند.
 define('BR_ACCESS_TOKEN', (string)_mizban_env('BOROTO_TOKEN', ''));
 
-// ---- زبان: از کوکی مشترک پنل (mizban_lang) یا ?lang=fa|en ----
+// ---- زبان: از کوکی مشترک پنل (mizban_lang) یا ?lang=fa|en|zh ----
 require_once __DIR__ . '/lang.php';
 if (isset($_GET['lang'])) {
-    $sw = in_array($_GET['lang'], ['fa', 'en'], true) ? $_GET['lang'] : 'fa';
+    $sw = in_array($_GET['lang'], ['fa', 'en', 'zh'], true) ? $_GET['lang'] : 'fa';
     setcookie('mizban_lang', $sw, time() + 31536000, '/', '', false, true);
     $qs = $_GET; unset($qs['lang']);
     $loc = $_SERVER['SCRIPT_NAME'] ?? '/boroto.php';
@@ -164,7 +164,7 @@ if ($br_action === 'clear_log' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="<?= $BLANG ?>" dir="<?= $BLANG === 'en' ? 'ltr' : 'rtl' ?>">
+<html lang="<?= $BLANG ?>" dir="<?= in_array($BLANG, ['en', 'zh'], true) ? 'ltr' : 'rtl' ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -426,8 +426,9 @@ body{
   <div class="stat"><?= $be('boroto.reqCount') ?> <b id="stCount">0</b></div>
   <div class="spacer"></div>
   <div class="lang-switch">
-    <a href="?lang=en" class="<?= $BLANG === 'en' ? 'active' : '' ?>">EN</a>
     <a href="?lang=fa" class="<?= $BLANG === 'fa' ? 'active' : '' ?>">فا</a>
+    <a href="?lang=en" class="<?= $BLANG === 'en' ? 'active' : '' ?>">EN</a>
+    <a href="?lang=zh" class="<?= $BLANG === 'zh' ? 'active' : '' ?>">中</a>
   </div>
   <button class="iconbtn" id="btnSidebarToggle"><?= $be('boroto.settings') ?></button>
 </div>

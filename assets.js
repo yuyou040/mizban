@@ -301,7 +301,7 @@ Object.assign(window.MIZBAN,{
 });
 
 /* ---------- Clock / autorefresh ---------- */
-setInterval(()=>{const el=$('#liveTime'); if(el) el.textContent=new Date().toLocaleTimeString(M.lang==='en'?'en-US':'fa-IR')},1000);
+setInterval(()=>{const el=$('#liveTime'); if(el) el.textContent=new Date().toLocaleTimeString(M.lang==='en'?'en-US':(M.lang==='zh'?'zh-CN':'fa-IR'))},1000);
 setInterval(()=>{if(curView==='dashboard'&&M.loggedIn)loadDash()},5000);
 checkSession();
 })();

@@ -15,7 +15,7 @@ require_once __DIR__ . '/lang.php';
 
 // ===== تغییر زبان: تنظیم کوکی و بازگشت به همان صفحه بدون پارامتر lang =====
 if (isset($_GET['lang'])) {
-    $switchLang = in_array($_GET['lang'], ['fa', 'en'], true) ? $_GET['lang'] : 'fa';
+    $switchLang = in_array($_GET['lang'], ['fa', 'en', 'zh'], true) ? $_GET['lang'] : 'fa';
     setcookie('mizban_lang', $switchLang, time() + 31536000, '/', '', false, true);
     $qs = $_GET;
     unset($qs['lang']);
@@ -25,8 +25,8 @@ if (isset($_GET['lang'])) {
     exit;
 }
 
-$LANG = MIZBAN_LANG;          // fa | en
-$DIR  = $LANG === 'en' ? 'ltr' : 'rtl';
+$LANG = MIZBAN_LANG;          // fa | en | zh
+$DIR  = in_array($LANG, ['en', 'zh'], true) ? 'ltr' : 'rtl';
 ini_set('display_errors', HOST_DEBUG ? '1' : '0');
 
 require_once __DIR__ . '/core.php';
@@ -67,8 +67,11 @@ try {
 $loggedIn = !empty($_SESSION['mizban_admin_user']) && ($_SESSION['mizban_admin_exp'] ?? 0) > time();
 // providers برای پنل — حتی قبل از لاگین لیست خالی بفرست (بعد از لاگین از API پر می‌شود)
 $providers = $loggedIn ? provider_list() : [];
-$btnLangOther = $LANG === 'en' ? 'fa' : 'en';
-$btnLangLabel = $LANG === 'en' ? 'فارسی' : 'English';
+$langOptions = [
+    'fa' => ['label' => 'فا', 'title' => 'فارسی'],
+    'en' => ['label' => 'EN', 'title' => 'English'],
+    'zh' => ['label' => '中', 'title' => '中文'],
+];
 $e = function (string $key) { return htmlspecialchars(t($key), ENT_QUOTES, 'UTF-8'); };
 $assetsVer = @filemtime(__DIR__ . '/assets.js') ?: HOST_VERSION;
 ?>
@@ -85,8 +88,9 @@ $assetsVer = @filemtime(__DIR__ . '/assets.js') ?: HOST_VERSION;
 <!-- ===== صفحه لاگین (همیشه در DOM — نمایش/مخفی با JS) ===== -->
 <div id="loginGate" class="login-gate" style="<?= $loggedIn ? 'display:none;' : 'display:flex;' ?>">
     <div class="lang-float">
-        <a class="lang-btn <?= $LANG==='en' ? 'active' : '' ?>" href="?lang=en" title="English">EN</a>
-        <a class="lang-btn <?= $LANG==='fa' ? 'active' : '' ?>" href="?lang=fa" title="فارسی">فا</a>
+        <?php foreach ($langOptions as $code => $opt): ?>
+        <a class="lang-btn <?= $LANG === $code ? 'active' : '' ?>" href="?lang=<?= $code ?>" title="<?= $opt['title'] ?>"><?= $opt['label'] ?></a>
+        <?php endforeach; ?>
     </div>
     <section class="view view-login active" id="view-login" style="margin:0;max-width:400px;width:100%;">
         <div class="login-card">
@@ -106,7 +110,7 @@ $assetsVer = @filemtime(__DIR__ . '/assets.js') ?: HOST_VERSION;
 <!-- ===== پنل ادمین (همیشه در DOM) ===== -->
 <div class="app" id="appShell" style="<?= $loggedIn ? '' : 'display:none;' ?>">
     <aside class="sidebar" id="sidebar">
-        <div class="logo"><div class="logo-icon"><?= $LANG === 'en' ? 'M' : 'م' ?></div><div><div class="logo-title"><?= $e('brand.name') ?></div><div class="logo-sub"><?= $e('brand.tagline') ?> v<?= HOST_VERSION ?></div></div></div>
+        <div class="logo"><div class="logo-icon"><?= in_array($LANG, ['en', 'zh'], true) ? 'M' : 'م' ?></div><div><div class="logo-title"><?= $e('brand.name') ?></div><div class="logo-sub"><?= $e('brand.tagline') ?> v<?= HOST_VERSION ?></div></div></div>
         <nav class="nav">
             <a href="#" class="nav-item active" data-view="dashboard"><span>📊</span> <?= $e('nav.dashboard') ?></a>
             <a href="#" class="nav-item" data-view="requests"><span>📥</span> <?= $e('nav.requests') ?></a>
@@ -129,7 +133,9 @@ $assetsVer = @filemtime(__DIR__ . '/assets.js') ?: HOST_VERSION;
             <button class="menu-toggle" id="menuToggle">☰</button>
             <h1 id="viewTitle"><?= $e('nav.dashboard') ?></h1>
             <span class="topbar-spacer"></span>
-            <a class="lang-btn" href="?lang=<?= $btnLangOther ?>" title="<?= $btnLangLabel ?>"><?= $btnLangOther === 'fa' ? 'فا' : 'EN' ?></a>
+            <?php foreach ($langOptions as $code => $opt): ?>
+            <a class="lang-btn <?= $LANG === $code ? 'active' : '' ?>" href="?lang=<?= $code ?>" title="<?= $opt['title'] ?>"><?= $opt['label'] ?></a>
+            <?php endforeach; ?>
             <span class="time" id="liveTime"><?= date('H:i:s') ?></span>
         </header>
         <div class="content">
@@ -166,7 +172,7 @@ $assetsVer = @filemtime(__DIR__ . '/assets.js') ?: HOST_VERSION;
                         <div class="field"><label><?= $e('test.mode') ?></label><select name="mode" class="select" id="testMode"><option value="specific">🎯 specific</option><option value="general">🤖 general</option></select></div>
                         <div class="field" id="modelField"><label><?= $e('test.model') ?></label><input type="text" name="model" id="testModel" class="input" placeholder="gpt-4o-mini"></div>
                         <div class="field"><label><?= $e('test.action') ?></label><select name="action" class="select" id="testAction"><option value="chat">chat</option><option value="models">models</option></select></div>
-                        <div class="field"><label><?= $e('test.input') ?></label><textarea name="input" class="input" rows="4"><?= $LANG === 'en' ? 'Hello!' : 'سلام!' ?></textarea></div>
+                        <div class="field"><label><?= $e('test.input') ?></label><textarea name="input" class="input" rows="4"><?= $LANG === 'zh' ? '你好！' : ($LANG === 'en' ? 'Hello!' : 'سلام!') ?></textarea></div>
                         <div class="field"><label><?= $e('test.clientCode') ?></label><input type="text" name="code" class="input" value="miz_basic_001"></div>
                         <div class="field"><label><?= $e('test.secret') ?></label><input type="password" name="secret" class="input" placeholder="••••••••"></div>
                         <button type="submit" class="btn btn-primary btn-block">🚀 <?= $e('test.send') ?></button>
@@ -178,9 +184,9 @@ $assetsVer = @filemtime(__DIR__ . '/assets.js') ?: HOST_VERSION;
                 <div class="card"><div class="card-head"><h3>📖 <?= $e('docs.title') ?></h3></div><div class="card-body docs">
                     <p class="muted"><?= $e('docs.intro') ?></p>
                     <h4><?= $e('docs.example.send') ?></h4>
-                    <pre class="code">curl -X POST "https://YOUR_DOMAIN/api.php?action=send" -H "Content-Type: application/json" -H "X-Client-Code: miz_basic_001" -H "X-Client-Secret: basic_secret_CHANGE_ME" -d '{"mode":"specific","model":"gpt-4o-mini","action":"chat","payload":{"messages":[{"role":"user","content":"<?= $LANG === 'en' ? 'Hello' : 'سلام' ?>"}]}}'</pre>
+                    <pre class="code">curl -X POST "https://YOUR_DOMAIN/api.php?action=send" -H "Content-Type: application/json" -H "X-Client-Code: miz_basic_001" -H "X-Client-Secret: basic_secret_CHANGE_ME" -d '{"mode":"specific","model":"gpt-4o-mini","action":"chat","payload":{"messages":[{"role":"user","content":"<?= $LANG === 'zh' ? '你好' : ($LANG === 'en' ? 'Hello' : 'سلام') ?>"}]}}'</pre>
                     <h4><?= $e('docs.example.general') ?></h4>
-                    <pre class="code">curl -X POST "https://YOUR_DOMAIN/api.php?action=send" -H "Content-Type: application/json" -H "X-Client-Code: miz_basic_001" -H "X-Client-Secret: basic_secret_CHANGE_ME" -d '{"mode":"general","action":"chat","payload":{"messages":[{"role":"user","content":"<?= $LANG === 'en' ? 'Hello' : 'سلام' ?>"}]}}'</pre>
+                    <pre class="code">curl -X POST "https://YOUR_DOMAIN/api.php?action=send" -H "Content-Type: application/json" -H "X-Client-Code: miz_basic_001" -H "X-Client-Secret: basic_secret_CHANGE_ME" -d '{"mode":"general","action":"chat","payload":{"messages":[{"role":"user","content":"<?= $LANG === 'zh' ? '你好' : ($LANG === 'en' ? 'Hello' : 'سلام') ?>"}]}}'</pre>
                     <h4><?= $e('docs.getResult') ?></h4>
                     <pre class="code">curl "https://YOUR_DOMAIN/api.php?action=result&id=REQUEST_ID"</pre>
                     <h4><?= $e('docs.section.statuses') ?></h4>
