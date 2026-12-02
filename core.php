@@ -2043,11 +2043,26 @@ function is_same_origin_request(): bool {
         if ($sfs === 'cross-site') return false;
         return true;
     }
-    // مقایسه بر اساس host (نه scheme) تا پشت پروکسی/ترمینیشن TLS شکسته نشود؛
+    // مقایسه بر اساس host و port (نه scheme) تا پشت پروکسی/ترمینیشن TLS شکسته نشود؛
     // دفاع اصلی CSRF کوکی SameSite=Lax است.
     $originHost = strtolower((string)parse_url($origin, PHP_URL_HOST));
+    $originPort = parse_url($origin, PHP_URL_PORT);
     $selfHost = strtolower(trim((string)($_SERVER['HTTP_HOST'] ?? '')));
-    return $originHost !== '' && $originHost === $selfHost;
+    $selfName = $selfHost;
+    $selfPort = null;
+    if (preg_match('/^\[(.+)\](?::(\d+))?$/', $selfHost, $m)) {          // IPv6: [::1]:8082
+        $selfName = $m[1];
+        $selfPort = isset($m[2]) ? (int)$m[2] : null;
+    } elseif (preg_match('/^(.+):(\d+)$/', $selfHost, $m)) {             // host:port
+        $selfName = $m[1];
+        $selfPort = (int)$m[2];
+    }
+    $norm = static function (?string $host, $port): string {
+        if ($port !== null && $port !== '') $port = (int)$port;
+        if ($port === 80 || $port === 443) $port = null;                  // پورت‌های پیش‌فرض
+        return (string)$host . ($port !== null && $port !== '' ? ':' . $port : '');
+    };
+    return $originHost !== '' && $norm($originHost, $originPort) === $norm($selfName, $selfPort);
 }
 
 function gen_token(int $len = 32): string {
